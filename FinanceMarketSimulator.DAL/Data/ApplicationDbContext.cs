@@ -12,5 +12,8 @@ namespace FinanceMarketSimulator.DAL.Data
             : base(options)
         {
         }
+         public DbSet<Asset> Assets { get; set; }
+
+        public DbSet<Wallet> Wallets { get; set; }
     }
 }
