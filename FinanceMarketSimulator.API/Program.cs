@@ -1,3 +1,4 @@
+using FinanceMarketSimulator.BLL.Services;
 using FinanceMarketSimulator.DAL.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<TradingService>();
+builder.Services.AddScoped<PortfolioService>();
+builder.Services.AddScoped<WalletService>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
