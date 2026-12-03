@@ -62,6 +62,88 @@ namespace FinanceMarketSimulator.Tests
         }
 
         [Fact]
+        public async Task BuyAsset_NegativeQuantity()
+        {
+            var result = await _service.BuyAssetAsync(
+                "test-user", 100, -2m);
+
+            Assert.Equal(
+                "Quantity must be greater than zero.", result);
+        }
+
+        [Fact]
+        public async Task SellAsset_ZeroQuantity()
+        {
+            var result = await _service.SellAssetAsync(
+                "test-user", 100, 0m);
+
+            Assert.Equal(
+                "Quantity must be greater than zero.", result);
+        }
+
+        [Fact]
+        public async Task BuyAsset_InvalidDecimalQuantity()
+        {
+            var result = await _service.BuyAssetAsync(
+                "test-user", 100, 0.123456789m);
+
+            Assert.Equal(
+                "Quantity cannot exceed 8 decimal places.", result);
+        }
+
+        [Fact]
+        public async Task BuyAsset_UpdateAveragePrice()
+        {
+            await _service.BuyAssetAsync(
+                "test-user", 100, 2m);
+
+            var asset = await _context.Assets.FindAsync(100);
+
+            asset!.CurrentPrice = 300m;
+            await _context.SaveChangesAsync();
+
+            await _service.BuyAssetAsync(
+                "test-user", 100, 2m);
+
+            var holding = await _context.Holdings
+                .SingleAsync(h => h.AssetId == 100);
+
+            Assert.Equal(4m, holding.Quantity);
+            Assert.Equal(250m, holding.AveragePurchasePrice);
+        }
+
+        [Fact]
+        public async Task SellAsset_OtherUserHolding()
+        {
+            await _service.BuyAssetAsync(
+                "test-user", 100, 2m);
+
+            _context.Users.Add(new ApplicationUser
+            {
+                Id = "second-user",
+                UserName = "seconduser"
+            });
+
+            _context.Wallets.Add(new Wallet
+            {
+                UserId = "second-user",
+                Balance = 100000m
+            });
+
+            await _context.SaveChangesAsync();
+
+            var result = await _service.SellAssetAsync(
+                "second-user", 100, 1m);
+
+            Assert.Equal("Insufficient asset quantity.", result);
+
+            var holding = await _context.Holdings.SingleAsync();
+
+            Assert.Equal(2m, holding.Quantity);
+        }
+
+
+        [Fact]
         public async Task BuyAsset_Successfully()
         {
             var result = await _service.BuyAssetAsync(
