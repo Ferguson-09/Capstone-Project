@@ -9,7 +9,7 @@ namespace FinanceMarketSimulator.BLL.Services
     {
         private readonly ApplicationDbContext _context;
 
-        private const decimal StartingBalance = 10000m;
+        private const decimal StartingBalance = 100000m;
 
         public WalletService(ApplicationDbContext context)
         {
