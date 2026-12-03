@@ -1,3 +1,4 @@
+using System.Data;
 using FinanceMarketSimulator.DAL.Data;
 using FinanceMarketSimulator.DAL.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,15 @@ namespace FinanceMarketSimulator.BLL.Services
             {
                 return "Quantity must be greater than zero.";
             }
+
+            if (decimal.Round(quantity, 8) != quantity)
+            {
+                return "Quantity cannot exceed 8 decimal places.";
+            }
+
+             await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
 
             // Find the user's wallet
             var wallet = await _context.Wallets
@@ -44,8 +54,13 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Invalid asset price.";
             }
 
-            // Calculate purchase cost
-            decimal totalCost = asset.CurrentPrice * quantity;
+            decimal totalCost = decimal.Round(
+            asset.CurrentPrice * quantity, 8);
+
+            if (totalCost <= 0)
+            {
+                return "Purchase amount is too small.";
+            }
 
             if (wallet.Balance < totalCost)
             {
@@ -77,8 +92,8 @@ namespace FinanceMarketSimulator.BLL.Services
 
                 decimal newQuantity = holding.Quantity + quantity;
 
-                holding.AveragePurchasePrice =
-                    (existingCost + totalCost) / newQuantity;
+                holding.AveragePurchasePrice = decimal.Round(
+               (existingCost + totalCost) / newQuantity, 8);
 
                 holding.Quantity = newQuantity;
             }
@@ -101,7 +116,10 @@ namespace FinanceMarketSimulator.BLL.Services
             _context.Trades.Add(trade);
 
             // Save all changes
-            await _context.SaveChangesAsync();
+             await _context.SaveChangesAsync();
+
+            // Commit transaction
+            await transaction.CommitAsync();
 
             return "Asset purchased successfully.";
         }
@@ -112,6 +130,16 @@ namespace FinanceMarketSimulator.BLL.Services
             {
                 return "Quantity must be greater than zero.";
             }
+
+             if (decimal.Round(quantity, 8) != quantity)
+            {
+                return "Quantity cannot exceed 8 decimal places.";
+            }
+
+            // Start database transaction
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
 
             // Find the user's wallet
             var wallet = await _context.Wallets
@@ -147,8 +175,13 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Insufficient asset quantity.";
             }
 
-            // Calculate the sale amount
-            decimal totalAmount = asset.CurrentPrice * quantity;
+             decimal totalAmount = decimal.Round(
+             asset.CurrentPrice * quantity, 8);
+
+            if (totalAmount <= 0)
+            {
+                return "Sale amount is too small.";
+            }
 
             // Add money to the wallet
             wallet.Balance += totalAmount;
@@ -178,6 +211,8 @@ namespace FinanceMarketSimulator.BLL.Services
 
             // Save all changes
             await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
 
             return "Asset sold successfully.";
         }
