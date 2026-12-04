@@ -29,71 +29,75 @@ namespace FinanceMarketSimulator.DAL.Data
             builder.Entity<Wallet>()
                 .HasOne<ApplicationUser>()
                 .WithOne()
-                .HasForeignKey<Wallet>(w => w.UserId);
+                .HasForeignKey<Wallet>(w => w.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Wallet and Trade relationship
             builder.Entity<Trade>()
                 .HasOne<Wallet>()
                 .WithMany()
-                .HasForeignKey(t => t.WalletId);
+                .HasForeignKey(t => t.WalletId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Asset and Trade relationship
             builder.Entity<Trade>()
                 .HasOne<Asset>()
                 .WithMany()
-                .HasForeignKey(t => t.AssetId);
+                .HasForeignKey(t => t.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Wallet and Holding relationship
+            // User and Holding relationship
             builder.Entity<Holding>()
-                .HasOne<Wallet>()
+                .HasOne<ApplicationUser>()
                 .WithMany()
-                .HasForeignKey(h => h.WalletId);
+                .HasForeignKey(h => h.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Asset and Holding relationship
             builder.Entity<Holding>()
                 .HasOne<Asset>()
                 .WithMany()
-                .HasForeignKey(h => h.AssetId);
+                .HasForeignKey(h => h.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Prevent duplicate holdings
+            // One holding per user and asset
             builder.Entity<Holding>()
-                .HasIndex(h => new { h.WalletId, h.AssetId })
+                .HasIndex(h => new { h.UserId, h.AssetId })
                 .IsUnique();
 
-            // Configure decimal precision
+            // Decimal precision
             builder.Entity<Asset>()
                 .Property(a => a.CurrentPrice)
-                .HasPrecision(20, 8);
+                .HasPrecision(18, 8);
 
             builder.Entity<Wallet>()
                 .Property(w => w.Balance)
-                .HasPrecision(20, 8);
+                .HasPrecision(18, 2);
 
             builder.Entity<Holding>()
                 .Property(h => h.Quantity)
-                .HasPrecision(20, 8);
+                .HasPrecision(18, 8);
 
             builder.Entity<Holding>()
                 .Property(h => h.AveragePurchasePrice)
-                .HasPrecision(20, 8);
+                .HasPrecision(18, 8);
 
             builder.Entity<Trade>()
                 .Property(t => t.Quantity)
-                .HasPrecision(20, 8);
+                .HasPrecision(18, 8);
 
             builder.Entity<Trade>()
-                .Property(t => t.PricePerUnit)
-                .HasPrecision(20, 8);
+                .Property(t => t.PriceAtExecution)
+                .HasPrecision(18, 8);
 
             builder.Entity<Trade>()
                 .Property(t => t.TotalAmount)
-                .HasPrecision(20, 8);
+                .HasPrecision(18, 2);
 
-            // Fixed date for sample data
+            // Sample assets
             var seedDate = new DateTime(
                 2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
-            // Seed sample assets
             builder.Entity<Asset>().HasData(
                 new Asset
                 {

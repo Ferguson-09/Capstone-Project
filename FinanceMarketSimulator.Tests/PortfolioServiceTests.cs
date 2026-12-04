@@ -1,4 +1,3 @@
-
 using FinanceMarketSimulator.BLL.Services;
 using FinanceMarketSimulator.DAL.Data;
 using FinanceMarketSimulator.DAL.Entities;
@@ -28,14 +27,12 @@ namespace FinanceMarketSimulator.Tests
 
             _context.Database.EnsureCreated();
 
-            // Create test user
             _context.Users.Add(new ApplicationUser
             {
                 Id = "test-user",
                 UserName = "testuser"
             });
 
-            // Create test wallet
             _context.Wallets.Add(new Wallet
             {
                 Id = 1,
@@ -43,7 +40,6 @@ namespace FinanceMarketSimulator.Tests
                 Balance = 9000m
             });
 
-            // Create test asset
             _context.Assets.Add(new Asset
             {
                 Id = 100,
@@ -55,23 +51,21 @@ namespace FinanceMarketSimulator.Tests
                 LastUpdated = DateTime.UtcNow
             });
 
-            // Create test holding
             _context.Holdings.Add(new Holding
             {
-                WalletId = 1,
+                UserId = "test-user",
                 AssetId = 100,
                 Quantity = 5m,
                 AveragePurchasePrice = 200m
             });
 
-            // Create test trade
             _context.Trades.Add(new Trade
             {
                 WalletId = 1,
                 AssetId = 100,
                 Type = TradeType.Buy,
                 Quantity = 5m,
-                PricePerUnit = 200m,
+                PriceAtExecution = 200m,
                 TotalAmount = 1000m,
                 TradeDate = DateTime.UtcNow
             });
@@ -96,6 +90,7 @@ namespace FinanceMarketSimulator.Tests
             var holdings = await _service.GetHoldingsAsync("test-user");
 
             Assert.Single(holdings);
+            Assert.Equal("test-user", holdings[0].UserId);
             Assert.Equal(5m, holdings[0].Quantity);
         }
 
@@ -106,6 +101,7 @@ namespace FinanceMarketSimulator.Tests
 
             Assert.Single(trades);
             Assert.Equal(TradeType.Buy, trades[0].Type);
+            Assert.Equal(200m, trades[0].PriceAtExecution);
             Assert.Equal(1000m, trades[0].TotalAmount);
         }
 

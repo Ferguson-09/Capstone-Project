@@ -141,9 +141,7 @@ namespace FinanceMarketSimulator.Tests
 
             Assert.Equal(2m, holding.Quantity);
         }
-
-
-        [Fact]
+            [Fact]
         public async Task BuyAsset_Successfully()
         {
             var result = await _service.BuyAssetAsync(
@@ -159,8 +157,10 @@ namespace FinanceMarketSimulator.Tests
             Assert.Equal("Asset purchased successfully.", result);
             Assert.Equal(9600m, wallet!.Balance);
             Assert.NotNull(holding);
-            Assert.Equal(2m, holding!.Quantity);
+            Assert.Equal("test-user", holding!.UserId);
+            Assert.Equal(2m, holding.Quantity);
             Assert.Equal(TradeType.Buy, trade.Type);
+            Assert.Equal(200m, trade.PriceAtExecution);
             Assert.Equal(400m, trade.TotalAmount);
         }
 

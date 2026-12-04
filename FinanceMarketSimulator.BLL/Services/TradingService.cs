@@ -1,3 +1,4 @@
+
 using System.Data;
 using FinanceMarketSimulator.DAL.Data;
 using FinanceMarketSimulator.DAL.Entities;
@@ -27,11 +28,10 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Quantity cannot exceed 8 decimal places.";
             }
 
-             await using var transaction =
+            await using var transaction =
                 await _context.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable);
 
-            // Find the user's wallet
             var wallet = await _context.Wallets
                 .FirstOrDefaultAsync(w => w.UserId == userId);
 
@@ -40,7 +40,6 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Wallet not found.";
             }
 
-            // Find the asset
             var asset = await _context.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId);
 
@@ -55,7 +54,7 @@ namespace FinanceMarketSimulator.BLL.Services
             }
 
             decimal totalCost = decimal.Round(
-            asset.CurrentPrice * quantity, 8);
+                asset.CurrentPrice * quantity, 2);
 
             if (totalCost <= 0)
             {
@@ -67,17 +66,16 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Insufficient wallet balance.";
             }
 
-            // Find existing holding
             var holding = await _context.Holdings
                 .FirstOrDefaultAsync(h =>
-                    h.WalletId == wallet.Id &&
+                    h.UserId == userId &&
                     h.AssetId == assetId);
 
             if (holding == null)
             {
                 holding = new Holding
                 {
-                    WalletId = wallet.Id,
+                    UserId = userId,
                     AssetId = assetId,
                     Quantity = quantity,
                     AveragePurchasePrice = asset.CurrentPrice
@@ -90,40 +88,38 @@ namespace FinanceMarketSimulator.BLL.Services
                 decimal existingCost =
                     holding.Quantity * holding.AveragePurchasePrice;
 
+                decimal newCost = asset.CurrentPrice * quantity;
+
                 decimal newQuantity = holding.Quantity + quantity;
 
                 holding.AveragePurchasePrice = decimal.Round(
-               (existingCost + totalCost) / newQuantity, 8);
+                    (existingCost + newCost) / newQuantity, 8);
 
                 holding.Quantity = newQuantity;
             }
 
-            // Deduct money from wallet
             wallet.Balance -= totalCost;
 
-            // Record the transaction
             var trade = new Trade
             {
                 WalletId = wallet.Id,
                 AssetId = assetId,
                 Type = TradeType.Buy,
                 Quantity = quantity,
-                PricePerUnit = asset.CurrentPrice,
+                PriceAtExecution = asset.CurrentPrice,
                 TotalAmount = totalCost,
                 TradeDate = DateTime.UtcNow
             };
 
             _context.Trades.Add(trade);
 
-            // Save all changes
-             await _context.SaveChangesAsync();
-
-            // Commit transaction
+            await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return "Asset purchased successfully.";
         }
-                public async Task<string> SellAssetAsync(
+
+        public async Task<string> SellAssetAsync(
             string userId, int assetId, decimal quantity)
         {
             if (quantity <= 0)
@@ -131,17 +127,15 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Quantity must be greater than zero.";
             }
 
-             if (decimal.Round(quantity, 8) != quantity)
+            if (decimal.Round(quantity, 8) != quantity)
             {
                 return "Quantity cannot exceed 8 decimal places.";
             }
 
-            // Start database transaction
             await using var transaction =
                 await _context.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable);
 
-            // Find the user's wallet
             var wallet = await _context.Wallets
                 .FirstOrDefaultAsync(w => w.UserId == userId);
 
@@ -150,7 +144,6 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Wallet not found.";
             }
 
-            // Find the asset
             var asset = await _context.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId);
 
@@ -164,10 +157,9 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Invalid asset price.";
             }
 
-            // Find the user's holding
             var holding = await _context.Holdings
                 .FirstOrDefaultAsync(h =>
-                    h.WalletId == wallet.Id &&
+                    h.UserId == userId &&
                     h.AssetId == assetId);
 
             if (holding == null || holding.Quantity < quantity)
@@ -175,43 +167,37 @@ namespace FinanceMarketSimulator.BLL.Services
                 return "Insufficient asset quantity.";
             }
 
-             decimal totalAmount = decimal.Round(
-             asset.CurrentPrice * quantity, 8);
+            decimal totalAmount = decimal.Round(
+                asset.CurrentPrice * quantity, 2);
 
             if (totalAmount <= 0)
             {
                 return "Sale amount is too small.";
             }
 
-            // Add money to the wallet
             wallet.Balance += totalAmount;
 
-            // Reduce holding quantity
             holding.Quantity -= quantity;
 
-            // Remove holding if all units are sold
             if (holding.Quantity == 0)
             {
                 _context.Holdings.Remove(holding);
             }
 
-            // Record the sell transaction
             var trade = new Trade
             {
                 WalletId = wallet.Id,
                 AssetId = assetId,
                 Type = TradeType.Sell,
                 Quantity = quantity,
-                PricePerUnit = asset.CurrentPrice,
+                PriceAtExecution = asset.CurrentPrice,
                 TotalAmount = totalAmount,
                 TradeDate = DateTime.UtcNow
             };
 
             _context.Trades.Add(trade);
 
-            // Save all changes
             await _context.SaveChangesAsync();
-
             await transaction.CommitAsync();
 
             return "Asset sold successfully.";

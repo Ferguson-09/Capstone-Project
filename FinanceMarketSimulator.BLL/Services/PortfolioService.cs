@@ -1,4 +1,3 @@
-
 using FinanceMarketSimulator.DAL.Data;
 using FinanceMarketSimulator.DAL.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,35 +7,21 @@ namespace FinanceMarketSimulator.BLL.Services
     public class PortfolioService
     {
         private readonly ApplicationDbContext _context;
-
         public PortfolioService(ApplicationDbContext context)
         {
             _context = context;
         }
-
-        // Get user's wallet
         public async Task<Wallet?> GetWalletAsync(string userId)
         {
             return await _context.Wallets
                 .FirstOrDefaultAsync(w => w.UserId == userId);
         }
-
-        // Get user's holdings
         public async Task<List<Holding>> GetHoldingsAsync(string userId)
         {
-            var wallet = await GetWalletAsync(userId);
-
-            if (wallet == null)
-            {
-                return new List<Holding>();
-            }
-
             return await _context.Holdings
-                .Where(h => h.WalletId == wallet.Id)
+                .Where(h => h.UserId == userId)
                 .ToListAsync();
         }
-
-        // Get user's trading history
         public async Task<List<Trade>> GetTradeHistoryAsync(string userId)
         {
             var wallet = await GetWalletAsync(userId);
@@ -52,7 +37,6 @@ namespace FinanceMarketSimulator.BLL.Services
                 .ToListAsync();
         }
 
-        // Calculate total portfolio value
         public async Task<decimal> GetPortfolioValueAsync(string userId)
         {
             var wallet = await GetWalletAsync(userId);
@@ -80,7 +64,6 @@ namespace FinanceMarketSimulator.BLL.Services
             return totalValue;
         }
 
-        // Calculate unrealized profit or loss
         public async Task<decimal> GetProfitLossAsync(string userId)
         {
             var holdings = await GetHoldingsAsync(userId);
@@ -99,7 +82,6 @@ namespace FinanceMarketSimulator.BLL.Services
                         * holding.Quantity;
                 }
             }
-
             return profitLoss;
         }
     }

@@ -1,11 +1,10 @@
-
 namespace FinanceMarketSimulator.DAL.Entities
 {
     public class Holding
     {
         public int Id { get; set; }
 
-        public int WalletId { get; set; }
+        public string UserId { get; set; } = string.Empty;
 
         public int AssetId { get; set; }
 
